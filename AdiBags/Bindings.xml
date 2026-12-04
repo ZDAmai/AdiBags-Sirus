@@ -1,0 +1,8 @@
+<Bindings xmlns="http://www.blizzard.com/wow/ui/">
+    <Binding name="ADIBAGS_SIRUS_TOGGLE_JUNK" header="ADIBAGSSIRUS">
+        AdiBags_SirusToggleJunk()
+    </Binding>
+    <Binding name="ADIBAGS_SIRUS_TOGGLE_AUCTION">
+        AdiBags_SirusToggleAuction()
+    </Binding>
+</Bindings>

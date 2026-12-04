@@ -1,0 +1,83 @@
+## Interface: 30300
+## X-GitHub-Repository: ZDAmai/AdiBags-Sirus
+## X-GitHub-Project-Homepage: https://github.com/ZDAmai/AdiBags-Sirus
+## X-GitHub-Project-Licence: GPL-3.0
+## X-GitHub-Project-Issues: https://github.com/ZDAmai/AdiBags-Sirus/issues
+## X-GitHub-Project-Download: https://github.com/ZDAmai/AdiBags-Sirus/releases
+
+## Title: AdiBags - Sirus Edition
+## Notes: Adirelle's bag addon.
+## Notes-ruRU: Инвентарь с автоматическими категориями, адаптированный для Sirus.
+## Author: Adirelle, 3.3.5 backport by Sattva#7238, Sirus Edition by ZDAmai (Калочист-x3)
+## Version: 1.4.13
+## X-Sirus-Update: https://github.com/ZDAmai/AdiBags-Sirus/tree/main/AdiBags
+## Title-ruRU: AdiBags — Sirus Edition
+## SavedVariables: AdiBagsDB
+## OptionalDeps: LibStub, CallbackHandler-1.0, Ace3, LibBabble-Inventory-3.0, AdiDebug, LibSharedMedia-3.0, Scrap, BrainDead, ProfessionsVault, Masque, Auctionator
+
+#@no-lib-strip@
+libs\LibStub\LibStub.lua
+libs\LibCompat-1.0\lib.xml
+libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
+libs\AceAddon-3.0\AceAddon-3.0.xml
+libs\AceDB-3.0\AceDB-3.0.xml
+libs\AceDBOptions-3.0\AceDBOptions-3.0.xml
+libs\AceEvent-3.0\AceEvent-3.0.xml
+libs\AceTimer-3.0\AceTimer-3.0.xml
+libs\AceHook-3.0\AceHook-3.0.xml
+libs\AceBucket-3.0\AceBucket-3.0.xml
+libs\AceGUI-3.0\AceGUI-3.0.xml
+libs\AceConsole-3.0\AceConsole-3.0.xml
+libs\AceConfig-3.0\AceConfig-3.0.xml
+libs\LibBabble-Inventory-3.0\lib.xml
+libs\LibItemUpgradeInfo-1.0\LibItemUpgradeInfo-1.0.xml
+libs\LibSharedMedia-3.0\lib.xml
+libs\AceGUI-3.0-SharedMediaWidgets\widget.xml
+#@end-no-lib-strip@
+
+libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+
+Fonts.lua
+Localization.lua
+EventHandlers.lua
+Utility.lua
+AdiBags.lua
+Options.lua
+OO.lua
+
+widgets\LayeredRegion.lua
+widgets\ContainerFrame.lua
+widgets\BagSlots.lua
+widgets\ItemButton.lua
+widgets\Section.lua
+widgets\AnchorWidget.lua
+widgets\Config-ItemList.lua
+
+modules\DataSource.lua
+modules\SirusRules.lua
+modules\SirusEquipment.lua
+modules\SearchHighlight.lua
+modules\NewItemTracking.lua
+modules\TidyBags.lua
+modules\MoneyFrame.lua
+modules\FilterOverride.lua
+modules\Junk.lua
+modules\CurrencyFrame.lua
+modules\TooltipInfo.lua
+modules\SectionVisibilityDropdown.lua
+modules\ItemLevel.lua
+modules\BankSwitcher.lua
+modules\SirusFavorites.lua
+modules\SirusConvenience.lua
+modules\SirusAuctionScan.lua
+modules\SirusAuctionPrices.lua
+modules\SirusLayout.lua
+modules\SirusVendor.lua
+modules\SirusAuctionQueue.lua
+modules\SirusAuctionNative.lua
+modules\SirusJournal.lua
+modules\SirusOrganizer.lua
+modules\SirusTransfer.lua
+
+DefaultFilters.lua
+

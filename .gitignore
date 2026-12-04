@@ -1,0 +1,9 @@
+dist/
+__pycache__/
+*.pyc
+WTF/
+Cache/
+Logs/
+Screenshots/
+*.bak
+*.zip

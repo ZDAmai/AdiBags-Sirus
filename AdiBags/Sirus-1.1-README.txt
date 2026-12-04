@@ -1,0 +1,18 @@
+AdiBags - Sirus Edition 1.1.0 Beta
+Based on Adirelle's AdiBags, ported to WoW 3.3.5 by Sattva.
+Original source: https://github.com/Sattva-108/AdiBags
+Previous Sirus test1 compatibility fix is preserved.
+
+F: drag an item to toggle favorite by item ID. Click F to manage the list.
+1 / +: toggle merged/separate empty slots.
+Right-click a category header to hide it; use V to restore it.
+Longer section labels get more room; hover to read the full title.
+Item-level display uses the existing ItemLevel module; added cache-miss guards.
+New-item filter can temporarily take precedence over favorites until reset.
+New shortcuts that change layout are unavailable during combat.
+
+Test build: syntax and basic favorites logic checked outside WoW.
+In-game testing of new functions and right-click regression is still needed.
+Install by replacing the AdiBags folder in Interface/AddOns with the game closed.
+Existing SavedVariables are retained. Keep a backup of the previous build.
+Upstream attribution and existing license notices are preserved; verify licensing before public distribution.

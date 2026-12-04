@@ -1,0 +1,15 @@
+AdiBags — Sirus Edition
+Modified version maintained by ZDAmai (Калочист-x3).
+Sirus adaptation and subsequent changes, November–December 2026.
+Version 1.4.13: item quality outlines and Sirus Launcher update metadata.
+
+Original AdiBags: Adirelle (adirelle@tagada-team.net).
+https://github.com/AdiAddons/AdiBags
+Wrath 3.3.5 backport: Sattva.
+https://github.com/Sattva-108/AdiBags
+The backport's original TOC declares MIT. The original AdiBags
+upstream provides the GNU General Public License, version 3.
+This modified distribution includes the upstream GPLv3 license.
+Original author and library copyright notices are retained.
+Embedded libraries retain their respective notices and licenses.
+The modified distribution is provided under GPLv3, without warranty.
