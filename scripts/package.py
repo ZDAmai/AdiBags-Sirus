@@ -3,6 +3,7 @@ from pathlib import Path
 import re
 import hashlib
 import zipfile
+import struct
 
 ROOT = Path(__file__).resolve().parents[1]
 ADDON = ROOT / "AdiBags"
@@ -19,6 +20,12 @@ for raw in toc.splitlines():
         continue
     path = (ADDON / line.replace("\\", "/")).resolve()
     assert ADDON in path.parents and path.is_file(), line
+# Check the original quality textures are present and use legacy-compatible TGA.
+for name, dimensions in (("SirusQualityRim", (64, 64)), ("SirusQualityWave", (128, 128))):
+    data = (ADDON / "assets" / (name + ".tga")).read_bytes()
+    assert data[2] == 2 and data[16:18] == bytes((32, 8)), name
+    assert struct.unpack_from("<HH", data, 12) == dimensions, name
+    assert len(data) == 18 + dimensions[0] * dimensions[1] * 4, name
 files = sorted(p for p in ADDON.rglob("*") if p.is_file())
 assert files and not any(p.is_symlink() for p in files)
 dist = ROOT / "dist"

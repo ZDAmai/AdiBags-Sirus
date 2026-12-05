@@ -160,6 +160,7 @@ local DEFAULT_SETTINGS = {
 		showAnchorTooltip = true,
 		laxOrdering = 1,
 		qualityHighlight = true,
+		qualityShimmer = true,
 		qualityOpacity = 1.0,
 		dimJunk = true,
 		questIndicator = true,

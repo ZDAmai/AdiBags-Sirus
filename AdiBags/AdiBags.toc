@@ -9,7 +9,7 @@
 ## Notes: Adirelle's bag addon.
 ## Notes-ruRU: Инвентарь с автоматическими категориями, адаптированный для Sirus.
 ## Author: Adirelle, 3.3.5 backport by Sattva#7238, Sirus Edition by ZDAmai (Калочист-x3)
-## Version: 1.4.13
+## Version: 1.4.14
 ## X-Sirus-Update: https://github.com/ZDAmai/AdiBags-Sirus/tree/main/AdiBags
 ## Title-ruRU: AdiBags — Sirus Edition
 ## SavedVariables: AdiBagsDB

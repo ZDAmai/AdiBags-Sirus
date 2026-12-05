@@ -250,6 +250,7 @@ function buttonProto:OnShow()
 end
 
 function buttonProto:OnHide()
+    self:StopQualityShimmer()
     self:UnregisterAllEvents()
     self:UnregisterAllMessages()
     if self.hasStackSplit and self.hasStackSplit == 1 then
@@ -398,44 +399,106 @@ function buttonProto:UpdateCooldown()
     return ContainerFrame_UpdateCooldown(self.bag, self)
 end
 
--- Use an independent, solid outline: quest markers and Masque may control
--- IconQuestTexture, but neither can hide or recolor these four edge textures.
--- The outline is inset into the icon and never changes the button hit rect.
-local function CreateQualityOutline(button)
-    local icon = button.IconTexture
-    local thickness = 2
-    local edges = {}
-    local function NewEdge()
-        local edge = button:CreateTexture(nil, "OVERLAY")
-        edge:SetTexture(1, 1, 1, 1)
-        edge:SetBlendMode("BLEND")
-        edges[#edges+1] = edge
-        return edge
+-- Independent beveled quality rim; never recolor quest or Masque textures.
+local QUALITY_RIM = [[Interface\AddOns\AdiBags\assets\SirusQualityRim]]
+local QUALITY_WAVE = [[Interface\AddOns\AdiBags\assets\SirusQualityWave]]
+local WAVE_FRAMES, WAVE_GRID, WAVE_TILE = 16, 4, 32
+local WAVE_DURATION, WAVE_CYCLE, WAVE_TICK = 1.35, 10, 1/12
+local shimmerButtons, shimmerDriver = {}, nil
+local shimmerElapsed = 0
+
+local function StopQualityShimmer(button)
+    shimmerButtons[button] = nil
+    if button.qualityWave then button.qualityWave:Hide() end
+    button.qualityWaveFrame = nil
+    if shimmerDriver and not next(shimmerButtons) then
+        shimmerDriver:Hide()
+        shimmerElapsed = 0
     end
-    local top = NewEdge()
-    top:SetPoint("TOPLEFT", icon, "TOPLEFT", 0, 0)
-    top:SetPoint("TOPRIGHT", icon, "TOPRIGHT", 0, 0)
-    top:SetHeight(thickness)
-    local bottom = NewEdge()
-    bottom:SetPoint("BOTTOMLEFT", icon, "BOTTOMLEFT", 0, 0)
-    bottom:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 0, 0)
-    bottom:SetHeight(thickness)
-    local left = NewEdge()
-    left:SetPoint("TOPLEFT", icon, "TOPLEFT", 0, -thickness)
-    left:SetPoint("BOTTOMLEFT", icon, "BOTTOMLEFT", 0, thickness)
-    left:SetWidth(thickness)
-    local right = NewEdge()
-    right:SetPoint("TOPRIGHT", icon, "TOPRIGHT", 0, -thickness)
-    right:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 0, thickness)
-    right:SetWidth(thickness)
-    button.qualityOutline = edges
-    return edges
+end
+
+function buttonProto:StopQualityShimmer()
+    StopQualityShimmer(self)
+end
+
+local function UpdateQualityWaves(_, elapsed)
+    shimmerElapsed = shimmerElapsed + elapsed
+    if shimmerElapsed < WAVE_TICK then return end
+    shimmerElapsed = 0
+    local now = GetTime()
+    for button in pairs(shimmerButtons) do
+        if not button:IsVisible() or not button.hasItem then
+            StopQualityShimmer(button)
+        else
+            local phase = (now + button.qualityWaveOffset) % WAVE_CYCLE
+            local wave = button.qualityWave
+            if phase < WAVE_DURATION then
+                local fraction = phase / WAVE_DURATION
+                local frame = math.min(WAVE_FRAMES - 1, math.floor(fraction * WAVE_FRAMES))
+                if button.qualityWaveFrame ~= frame then
+                    local col, row = frame % WAVE_GRID, math.floor(frame / WAVE_GRID)
+                    local size = WAVE_GRID * WAVE_TILE
+                    -- Exclude the one-pixel transparent gutters around tiles.
+                    wave:SetTexCoord((col*WAVE_TILE+1)/size, ((col+1)*WAVE_TILE-1)/size,
+                                     (row*WAVE_TILE+1)/size, ((row+1)*WAVE_TILE-1)/size)
+                    button.qualityWaveFrame = frame
+                end
+                -- Short fades at both ends prevent an abrupt flash.
+                local fade = math.min(1, fraction*6, (1-fraction)*6)
+                wave:SetAlpha(.38 * button.qualityWaveOpacity * fade)
+                wave:Show()
+            elseif button.qualityWaveFrame ~= nil then
+                wave:Hide()
+                button.qualityWaveFrame = nil
+            end
+        end
+    end
+end
+
+local function StartQualityShimmer(button, r, g, b, opacity)
+    if not button:IsVisible() then
+        StopQualityShimmer(button)
+        return
+    end
+    local wave = button.qualityWave
+    if not wave then
+        wave = button:CreateTexture(nil, "OVERLAY")
+        wave:SetAllPoints(button.IconTexture)
+        wave:SetTexture(QUALITY_WAVE)
+        wave:SetBlendMode("ADD")
+        wave:Hide()
+        button.qualityWave = wave
+    end
+    -- A softly colored reflection, rather than a saturated neon outline.
+    wave:SetVertexColor(.65 + .35*r, .65 + .35*g, .65 + .35*b)
+    button.qualityWaveOpacity = opacity
+    -- Offset by slot and bag so nearby items do not flash in unison.
+    local offset = ((button.bag or 0)*31 + (button.slot or 0)*17) % 101 / 101 * WAVE_CYCLE
+    if button.qualityWaveOffset ~= offset then
+        wave:Hide()
+        button.qualityWaveFrame = nil
+        button.qualityWaveOffset = offset
+    end
+    if not shimmerDriver then
+        shimmerDriver = CreateFrame("Frame")
+        shimmerDriver:SetScript("OnUpdate", UpdateQualityWaves)
+    end
+    shimmerButtons[button] = true
+    if not shimmerDriver:IsShown() then shimmerDriver:Show() end
+end
+
+local function CreateQualityOutline(button)
+    local rim = button:CreateTexture(nil, "OVERLAY")
+    rim:SetAllPoints(button.IconTexture)
+    rim:SetTexture(QUALITY_RIM)
+    rim:SetBlendMode("BLEND")
+    button.qualityOutline = rim
+    return rim
 end
 
 function buttonProto:HideQualityOutline()
-    if self.qualityOutline then
-        for _, edge in pairs(self.qualityOutline) do edge:Hide() end
-    end
+    if self.qualityOutline then self.qualityOutline:Hide() end
+    StopQualityShimmer(self)
 end
 
 local function GetSlotQuality(button)
@@ -459,9 +522,14 @@ function buttonProto:UpdateQualityOutline(quality)
         self:HideQualityOutline()
         return
     end
-    for _, edge in pairs(self.qualityOutline or CreateQualityOutline(self)) do
-        edge:SetVertexColor(r, g, b, opacity)
-        edge:Show()
+    local rim = self.qualityOutline or CreateQualityOutline(self)
+    rim:SetVertexColor(r, g, b, opacity)
+    rim:Show()
+    -- Common/uncommon items stay still. Rare and better only shimmer briefly.
+    if profile.qualityShimmer and quality >= 3 then
+        StartQualityShimmer(self, r, g, b, opacity)
+    else
+        StopQualityShimmer(self)
     end
 end
 

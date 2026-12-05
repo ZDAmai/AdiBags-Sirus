@@ -28,7 +28,7 @@ local function stringCheck(v) if textValue(v,160) then return v end end
 local function sort(v) local t=addon:GetSirusSortChoices();if t[v] then return v end end
 local idValue=range(1,2147483647,true)
 local profileFields={positionMode=enum('anchored','manual'),scale=range(.1,3),maxHeight=range(.3,.9),
-    clickMode=range(0,1,true),laxOrdering=range(0,2,true),qualityHighlight=bool,qualityOpacity=range(0,1),dimJunk=bool,
+    clickMode=range(0,1,true),laxOrdering=range(0,2,true),qualityHighlight=bool,qualityShimmer=bool,qualityOpacity=range(0,1),dimJunk=bool,
     questIndicator=bool,showBagType=bool,sortingOrder=sort,sortAscending=bool,showAnchorHighlight=bool,showAnchorTooltip=bool}
 local layoutFields={reference=bool,enabled=bool,fold=bool,reorder=bool,usage=bool,freeSlots=bool,shortMoney=bool,value=bool,
     priceSource=enum('auto','vendor','auction'),auctionTooltip=bool,compact=bool,tooltipDetails=bool,passiveAuctionPrices=bool,

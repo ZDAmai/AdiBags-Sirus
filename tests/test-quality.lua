@@ -13,6 +13,7 @@ local function texture(layer)
     function t:SetPoint(...) self.points[#self.points+1]={...} end
     function t:SetAllPoints(v) self.all=v end
     function t:SetTexCoord(...) self.coords={...} end
+    function t:SetAlpha(v) self.alpha=v end
     function t:SetHeight(v) self.height=v end
     function t:SetWidth(v) self.width=v end
     function t:Show() self.visible=true end
@@ -44,10 +45,26 @@ function hooksecurefunc(obj,k,fn)
 end
 function wipe(t) for k in pairs(t) do t[k]=nil end end
 local function run(useMasque)
+    local clock, drivers = 0, {}
+    function GetTime() return clock end
+    function CreateFrame(kind)
+        equal(kind, "Frame", "shared driver frame")
+        local f = {shown=true}
+        function f:SetScript(name, script) self[name]=script end
+        function f:Show() self.shown=true end
+        function f:Hide() self.shown=false end
+        function f:IsShown() return self.shown end
+        drivers[#drivers+1]=f
+        return f
+    end
+    local function tick(time)
+        clock=time
+        for _,f in ipairs(drivers) do if f.shown then f.OnUpdate(f,.1) end end
+    end
     local classes={}
     local vendor={}
     function vendor:IsMarkedSlot() return marked end
-    local addon={ITEM_SIZE=37,BAG_IDS={BANK={[-1]=true}},L={["Backpack button"]="Backpack",["Bank button"]="Bank"},db={profile={qualityHighlight=true,qualityOpacity=1,dimJunk=true,questIndicator=true}}}
+    local addon={ITEM_SIZE=37,BAG_IDS={BANK={[-1]=true}},L={["Backpack button"]="Backpack",["Bank button"]="Bank"},db={profile={qualityHighlight=true,qualityShimmer=true,qualityOpacity=1,dimJunk=true,questIndicator=true}}}
     local groups={}
     local masque={}
     function masque:Group(_,name)
@@ -76,6 +93,9 @@ local function run(useMasque)
     local p=classes.ItemButton.prototype
     local function newButton(bank)
         local b=setmetatable({bag=bank and -1 or 0,slot=1,hasItem=true,itemId=7,itemLink="item:7",IconTexture=texture("BORDER"),IconQuestTexture=texture("OVERLAY"),NormalTexture=texture("ARTWORK"),textures=0}, {__index=bank and classes.BankItemButton.prototype or p})
+        function b:IsVisible() return self.visible~=false end
+        function b:UnregisterAllEvents() end
+        function b:UnregisterAllMessages() end
         function b:CreateTexture(_,layer) self.textures=self.textures+1;return texture(layer) end
         return b
     end
@@ -83,33 +103,63 @@ local function run(useMasque)
     local profile=addon.db.profile
     local function assertOutline(button,visible,color,alpha)
         if not visible and not button.qualityOutline then return end
-        equal(#button.qualityOutline,4,"four sides")
-        for _,edge in ipairs(button.qualityOutline) do
-            equal(edge:IsShown(),visible,"visibility")
-            if visible then
-                equal(edge.layer,"OVERLAY","own layer")
-                equal(edge.blend,"BLEND","solid blend")
-                for i=1,3 do equal(edge.color[i],color[i],"quality color") end
-                equal(edge.color[4],alpha,"alpha")
-            end
+        local rim=button.qualityOutline
+        equal(rim:IsShown(),visible,"visibility")
+        if visible then
+            equal(rim.layer,"OVERLAY","own layer")
+            equal(rim.blend,"BLEND","solid blend")
+            equal(rim.all,button.IconTexture,"anchored to icon")
+            check(rim:GetTexture():find("SirusQualityRim", 1, true),"beveled rim")
+            for i=1,3 do equal(rim.color[i],color[i],"quality color") end
+            equal(rim.color[4],alpha,"alpha")
+        elseif button.qualityWave then
+            check(not button.qualityWave:IsShown(),"wave hidden with rim")
         end
     end
     q=3;fallback=nil;isQuestItem=nil;questId=nil;isActive=nil;marked=false
     b:UpdateBorder()
     assertOutline(b,true,colors[3],1)
-    equal(b.textures,4,"only four textures for first non-junk item")
-    equal(b.qualityOutline[1].height,2,"top thickness")
-    equal(b.qualityOutline[2].height,2,"bottom thickness")
-    equal(b.qualityOutline[3].width,2,"left thickness")
-    equal(b.qualityOutline[4].width,2,"right thickness")
+    equal(b.textures,2,"one rim and one shimmer")
+    equal(#drivers,1,"one shared driver")
+    equal(b.qualityWave.blend,"ADD","additive wave")
+    equal(b.qualityWave.all,b.IconTexture,"wave anchored to icon")
+    check(b.qualityWave:GetTexture():find("SirusQualityWave",1,true),"atlas")
+    check(not b.qualityWave:IsShown(),"no initial flash")
+    local start = 10-b.qualityWaveOffset
+    tick(start+.4)
+    check(b.qualityWave:IsShown(),"active during wave")
+    check(b.qualityWave.alpha>0 and b.qualityWave.alpha<=.38,"subtle alpha")
+    local oldFrame = b.qualityWaveFrame
+    tick(start+.8)
+    check(b.qualityWaveFrame~=oldFrame,"wave travels")
+    for _,v in ipairs(b.qualityWave.coords) do check(v>=0 and v<=1,"valid UV") end
+    tick(start+2)
+    check(not b.qualityWave:IsShown(),"long idle with no glow")
+    profile.qualityShimmer=false;b:UpdateBorder()
+    check(not drivers[1]:IsShown(),"driver stops when disabled")
+    assertOutline(b,true,colors[3],1)
+    profile.qualityShimmer=true;b:UpdateBorder()
+    tick(start+10+.5);check(b.qualityWave:IsShown(),"wave restarts")
+    local second=newButton(false);second.slot=2;second:UpdateBorder()
+    equal(#drivers,1,"driver shared")
+    check(second.qualityWaveOffset~=b.qualityWaveOffset,"stagger adjacent slots")
+    second:OnHide();check(not second.qualityWave:IsShown(),"hide stops second wave")
+    b:OnHide();check(not drivers[1]:IsShown(),"driver sleeps with closed bag")
+    b:UpdateBorder()
+    b.visible=false;tick(start+11)
+    check(not drivers[1]:IsShown(),"invisible parent cleanup")
+    b.visible=true;b:UpdateBorder()
+    q=2;b:UpdateBorder();check(not b.qualityWave:IsShown(),"green static")
+    check(not drivers[1]:IsShown(),"no animations for green")
     local before=calls
     for i=0,8 do
         q=i;b:UpdateBorder();assertOutline(b,true,colors[i],1)
         if i==0 then check(b.qualityJunkShade:IsShown(),"dim junk");equal(b.qualityJunkShade.layer,"ARTWORK","shade below overlays") else if b.qualityJunkShade then check(not b.qualityJunkShade:IsShown(),"clear shade") end end
     end
     equal(calls,before,"no GetItemInfo call for known slot quality")
-    equal(b.textures,5,"no extra textures after repeated updates")
+    equal(b.textures,3,"no extra textures after repeated updates")
     profile.qualityOpacity=.45;b:UpdateBorder();assertOutline(b,true,colors[8],.45)
+    tick(start+20+.5);check(b.qualityWave.alpha<=.38*.45,"shimmer respects opacity")
     profile.qualityOpacity=0;b:UpdateBorder();assertOutline(b,false)
     profile.qualityOpacity=1;profile.qualityHighlight=false;b:UpdateBorder();assertOutline(b,false)
     profile.qualityHighlight=true;q=0;profile.dimJunk=false;b:UpdateBorder();assertOutline(b,true,colors[0],1);check(not b.qualityJunkShade:IsShown(),"shade disabled")
@@ -134,7 +184,7 @@ local function run(useMasque)
     q=99;b:UpdateBorder();assertOutline(b,false)
     q=0;b:UpdateBorder();b.hasItem=false;b.itemId=nil;b:UpdateBorder()
     assertOutline(b,false);check(not b.qualityJunkShade:IsShown(),"empty slot shade cleared")
-    b.hasItem=true;b.itemId=7;q=3;b:UpdateBorder();b:OnRelease();assertOutline(b,false);check(not b.qualityJunkShade:IsShown(),"release clears shade")
+    b.hasItem=true;b.itemId=7;q=3;b:UpdateBorder();b:OnRelease();assertOutline(b,false);check(not b.qualityJunkShade:IsShown(),"release clears shade");check(not drivers[1]:IsShown(),"release stops ticker")
     local empty=newButton(false);empty.hasItem=false;empty.itemId=nil;empty:UpdateBorder();equal(empty.textures,0,"empty slots allocate no outline")
     local bank=newButton(true);q=5;bank:UpdateBorder();assertOutline(bank,true,colors[5],1)
     profile.qualityHighlight=false;bank:UpdateBorder();assertOutline(bank,false)

@@ -497,6 +497,15 @@ function addon:GetOptions()
 									return info.handler:IsDisabled(info) or not addon.db.profile.qualityHighlight
 								end,
 							},
+							qualityShimmer = {
+								name = GetLocale()=="ruRU" and "Мягкий перелив" or "Soft shimmer",
+								desc = GetLocale()=="ruRU" and "Короткий блик по рамке редких и более ценных предметов. Обычные и зелёные предметы не светятся." or "A brief glint along rare and better item rims. Common and uncommon items stay still.",
+								type = 'toggle',
+								order = 223,
+								disabled = function(info)
+									return info.handler:IsDisabled(info) or not addon.db.profile.qualityHighlight
+								end,
+							},
 							dimJunk = {
 								name = L['Dim junk'],
 								desc = L['Check this to have poor quality items dimmed.'],
