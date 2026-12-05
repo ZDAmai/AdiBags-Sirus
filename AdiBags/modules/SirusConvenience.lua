@@ -78,7 +78,7 @@ function addon:OpenSirusSortMenu(anchor,section)
 end
 function mod:HeaderClick(_, header, mouseButton)
     if GetCursorInfo() or InCombatLockdown() or header.sirusDragging or (header.sirusDragEnded and GetTime()-header.sirusDragEnded < .15) then return end
-    if mouseButton=='RightButton' then
+    if mouseButton=='RightButton' and not IsControlKeyDown() and not IsAltKeyDown() then
         if IsShiftKeyDown() then addon:OpenSirusSortMenu(header,header.section) else header.section:SetCollapsed(true) end
     end
 end
@@ -91,6 +91,10 @@ function mod:HeaderEnter(_, header)
     if cfg.enabled and cfg.reorder then GameTooltip:AddLine(GetLocale() == 'ruRU' and 'Alt + перетаскивание: изменить порядок' or 'Alt + drag: reorder') end
     GameTooltip:AddLine(GetLocale()=='ruRU' and 'Shift + ПКМ: сортировка раздела' or 'Shift + right-click: section sorting')
     GameTooltip:AddLine(L['Right-click to hide. Use V to show again.'])
+    local bank = addon:GetModule('BankSwitcher', true)
+    if bank and bank:IsEnabled() and addon:GetInteractingWindow() == 'BANKFRAME' then
+        GameTooltip:AddLine(GetLocale()=='ruRU' and 'Ctrl + ПКМ: перенос раздела между сумками и банком' or 'Ctrl-right-click: move section items between bags and bank')
+    end
     GameTooltip:Show()
 end
 function mod:HeaderLeave(_, header)

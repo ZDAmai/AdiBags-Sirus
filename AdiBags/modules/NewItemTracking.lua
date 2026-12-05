@@ -33,7 +33,7 @@ end
 
 function mod:OnEnable()
 
-	for i, bag in addon:IterateBags() do
+	for i, bag in addon:IterateDefinedBags() do
 		if not bags[bag.bagName] then
 			self:Debug('Adding bag', bag, bag.bagIds)
 			local data = {
@@ -58,6 +58,7 @@ function mod:OnEnable()
 			end
 			bags[bag.bagName] = data
 		end
+        bags[bag.bagName].available = not bag.isBank or addon:GetInteractingWindow() == "BANKFRAME"
 	end
 
 	addon:HookBagFrameCreation(self, 'OnBagFrameCreated')
@@ -86,6 +87,11 @@ function mod:OnEnable()
 end
 
 function mod:OnDisable()
+    self:CancelAllTimers()
+    for _, glow in pairs(glows) do glow:Hide() end
+    for _, bag in pairs(bags) do
+        wipe(bag.counts); wipe(bag.newItems); bag.first = true; bag.updated = nil
+    end
 	for name, bag in pairs(bags) do
 		if bag.button then
 			bag.button:Hide()
@@ -128,7 +134,7 @@ function mod:OnBagFrameCreated(bag)
 	end
 
 	container:HookScript('OnShow', function()
-		mod:UpdateBags(bag.bagIds, 'OnShow')
+		if mod:IsEnabled() then mod:UpdateBags(bag.bagIds, 'OnShow') end
 	end)
 
 	bags[bag.bagName].button = button
@@ -168,7 +174,7 @@ function mod:GetOptions()
 			order = 40,
 			set = function(info, ...)
 				info.handler:Set(info, ...)
-				self:UpdateBags(allBagIds, event)
+				self:UpdateBags(allBagIds, "OptionsChanged")
 			end					
 		},
 	}, addon:GetOptionHandler(self)
@@ -225,10 +231,10 @@ function mod:FirstUpdate(event)
 end
 
 function mod:UpdateBags(bagIds, event)
-	if frozen then return end
+	if frozen or not self:IsEnabled() then return end
 	self:Debug('UpdateBags', event or "AdiBags_BagUpdated")
 	for name, bag in pairs(bags) do
-		if bag.available and (bag.first or (bag.container and bag.container:IsVisible())) then
+		if bag.available then
 			local counts = bag.counts
 			local bagUpdated = false
 			local first = bag.first
@@ -266,13 +272,13 @@ function mod:UpdateBags(bagIds, event)
 			for itemId, oldCount in pairs(counts) do
 				local newCount = GetCount(itemId)
 				counts[itemId] = newCount
-				if self.db.profile.ignoreJunk and select(3, GetItemInfo(itemId)) == ITEM_QUALITY_POOR then
+				if newCount == 0 or (self.db.profile.ignoreJunk and select(3, GetItemInfo(itemId)) == ITEM_QUALITY_POOR) then
 					if newItems[itemId] then
 						newItems[itemId] = nil
 						bag.updated = true
 					end
 				elseif oldCount ~= newCount then
-					if not bag.first and oldCount < (newCount or 0) and not newItems[itemId] then
+					if not first and oldCount < (newCount or 0) and not newItems[itemId] then
 						--[===[@debug@
 						self:Debug(itemId, GetItemInfo(itemId), ':', oldCount, '=>', newCount, 'NEW!')
 						--@end-debug@]===]
@@ -281,8 +287,8 @@ function mod:UpdateBags(bagIds, event)
 						end
 					end
 				end
-				bag.first = nil
-			end
+            end
+            bag.first = nil
 		end
 	end
 
@@ -330,13 +336,13 @@ function mod:Reset(name)
 	wipe(bag.newItems)
 	bag.first = true
 	bag.updated = true
-	self:UpdateBags(bag.bagIds, event)
+	self:UpdateBags(bag.bagIds, 'Reset')
 end
 
 function mod:IsNew(itemId, bagName)
 	if not itemId or not bagName then return false end
 	local bag = bags[bagName]
-	return not bag.first and bag.newItems[itemId]
+	return bag and not bag.first and bag.newItems[itemId]
 end
 
 --------------------------------------------------------------------------------
@@ -373,7 +379,7 @@ local function CreateGlow(button)
 	glow:SetWidth(addon.ITEM_SIZE)
 	glow:SetHeight(addon.ITEM_SIZE)
 
-	local tex = glow:CreateTexture("OVERLAY")
+	local tex = glow:CreateTexture(nil, "OVERLAY")
 	tex:SetTexture([[Interface\Cooldown\starburst]])
 	tex:SetBlendMode("ADD")
 	tex:SetAllPoints(glow)
@@ -388,8 +394,9 @@ local function CreateGlow(button)
 	anim:SetDegrees(360)
 	anim:SetOrigin("CENTER", 0, 0)
 
-	group:Play()
-
+    glow:SetScript("OnShow", function() group:Play() end)
+    glow:SetScript("OnHide", function() group:Stop() end)
+    glow:Hide()
 	glow.Update = Glow_Update
 
 	glows[button] = glow
@@ -398,7 +405,7 @@ end
 
 function mod:UpdateButton(event, button)
 	local glow = glows[button]
-	if mod.db.profile.showGlow and self:IsNew(button:GetItemId(), button.container.name) then
+	if mod.db.profile.showGlow and button.container and self:IsNew(button:GetItemId(), button.container.name) then
 		if not glow then
 			glow = CreateGlow(button)
 		end

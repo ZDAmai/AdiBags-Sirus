@@ -231,7 +231,7 @@ function mod:GetOptions()
         local list=rules();local i=selected
         if editable() and i and list[i] and list[i+delta] then list[i],list[i+delta]=list[i+delta],list[i];selected=i+delta;notify() end
     end end
-    return {
+    local opts = {
         create={type='input',order=10,name=T('Create category rule','Создать правило категории'),get=function() return '' end,validate=function(_,v) return titleValid(v) end,set=function(_,v)
             if not editable() or titleValid(v)~=true then return end
             local list=rules();list[#list+1]={title=field(v),enabled=false,scope='any',priceSource='vendor'}
@@ -265,5 +265,42 @@ function mod:GetOptions()
         priceSource=selection('priceSource',T('Price source','Источник цены'),36,{vendor=T('Vendor','Торговец'),auction=T('Auction','Аукцион')}),
         minPrice=textInput('minPrice',T('Minimum price (gold)','Цена от (зол.)'),37,validGold),
         maxPrice=textInput('maxPrice',T('Maximum price (gold)','Цена до (зол.)'),38,validGold),
+    }
+    local qualities = {any=T("Any", "Любое"),["0"]=T("Poor (gray)","Серое"),["1"]=T("Common (white)","Белое"),["2"]=T("Uncommon (green)","Зелёное"),["3"]=T("Rare (blue)","Синее"),["4"]=T("Epic (purple)","Фиолетовое"),["5"]=T("Legendary (orange)","Оранжевое"),["6"]=T("Artifact","Артефакт"),["7"]=T("Heirloom","Наследуемое")}
+    local function quality(key, name, order)
+        return {type="select", name=name, order=order, width="full",
+            values=function()
+                local t={};for k,v in pairs(qualities) do t[k]=v end
+                local existing=rule() and tostring(rule()[key] or "")
+                if existing and existing~="" and not t[existing] then t[existing]=T("Existing quality: ","Сохранённое качество: ")..existing end
+                return t
+            end,
+            get=function() local v=rule() and tostring(rule()[key] or ""); return v and v~="" and v or "any" end,
+            set=function(_,v) set(key,v=="any" and "" or v) end,
+            disabled=function() return not rule() or not editable() end}
+    end
+    opts.minQuality=quality("minQuality",T("Minimum rarity","Качество не ниже"),30)
+    opts.maxQuality=quality("maxQuality",T("Maximum rarity","Качество не выше"),31)
+    opts.minStat.disabled=function()
+        local r=rule();return not r or not editable() or not r.statKey or r.statKey=="any"
+    end
+    opts.minStat.desc=T("Select a required stat above first.","Сначала выбери характеристику выше.")
+    opts.priceSource.get=function() local r=rule(); return r and r.priceSource or 'vendor' end
+    opts.priceSource.disabled=function()
+        local r=rule();return not r or not editable() or not (gold(r.minPrice) or gold(r.maxPrice))
+    end
+    opts.priceSource.desc=T("Used only when a minimum or maximum price is entered.","Работает, только когда указана минимальная или максимальная цена.")
+    local function group(name, order, keys)
+        local args={}
+        for i,key in ipairs(keys) do
+            local opt=opts[key];opts[key]=nil;opt.order=i;opt.width="full";args[key]=opt
+        end
+        return {type="group",inline=true,name=name,order=order,args=args}
+    end
+    return {
+        manage=group(T("1. Choose or create a rule","1. Выбери или создай правило"),10,{"create","select","up","down","remove","title","enabled","note"}),
+        match=group(T("2. What belongs in the category","2. Какие предметы сюда попадут"),20,{"scope","kind","name","id","class","minQuality","maxQuality","minLevel","maxLevel","minCount","binding"}),
+        gear=group(T("3. Equipment and stats (optional)","3. Экипировка и характеристики (необязательно)"),30,{"equip","equipGroup","armorType","statKey","minStat"}),
+        prices=group(T("4. Price limits (optional)","4. Ограничения по цене (необязательно)"),40,{"minPrice","maxPrice","priceSource"}),
     }
 end

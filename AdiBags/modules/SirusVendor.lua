@@ -634,7 +634,7 @@ local function inputMark(mark)
     return function(_,v) local id=tonumber(v) or tonumber(v:match('item:(%d+)')); mod:SetMark(id,mark) end
 end
 function mod:GetOptions()
-    return {
+    local opts = {
         manualOnly={type='toggle',name=T('Sell only manually marked items','Продавать только отмеченные вручную'),desc=T('Unmarked grey items are also skipped.','Неотмеченные серые предметы тоже не продаются.'),order=5,get=function() return mod.db.profile.manualOnly end,set=function(_,v) mod.db.profile.manualOnly=v; mod:MarkChanged() end},
         currentBinding={type='description',name=function() return T('Current shortcut: ','Текущая кнопка: ')..keyName(mod:CurrentMarkBinding()) end,order=31},
         assignBinding={type='execute',name=T('Assign a key','Назначить клавишу'),order=32,disabled=function() return InCombatLockdown() end,func=function() mod:OpenMarkCapture() end},
@@ -651,5 +651,21 @@ function mod:GetOptions()
         preview={type='execute',name=T('Preview vendor sale (merchant open)','Предпросмотр продажи (открытый торговец)'),order=26,
             disabled=function() return not merchantReady() or state~=nil or proposal~=nil end,func=function() mod:OpenPreview() end},
         safety={type='description',name=T('No delay between requests. Favorites, protected IDs, quest items and Junk exclusions are skipped. No deletion or automatic retries. Server errors can arrive after requests were sent.','Без пауз между запросами. Избранное, защищённые и квестовые предметы, исключения фильтра Хлам не продаются. Без уничтожения и автоповторов. Ошибки сервера могут поступить после отправки запросов.'),order=30},
+    }
+    opts.auto.name=T("Automatic grey-item selling (not recommended)","Автопродажа серых предметов (не рекомендуется)")
+    opts.auto.desc=T("Disabled by default. Automatic gameplay actions can violate realm rules. Prefer manual confirmation.","По умолчанию выключено. Автоматические действия могут нарушать правила сервера. Используй ручную продажу с подтверждением.")
+    opts.auto.confirm=function(_,v) return v==true end
+    opts.auto.confirmText=T("Automatic selling may violate server rules. Enable anyway?","Автопродажа может нарушать правила сервера. Всё равно включить?")
+    opts.confirm.desc=T("Applies to normal vendor batches; non-grey items always require confirmation.","Для обычных партий торговцу. Несерые вещи всегда требуют подтверждения.")
+    opts.preview.desc=T("Open a merchant and choose the exact stacks before selling.","Открой торговца и выбери конкретные стопки перед продажей.")
+    local function group(name,order,keys)
+        local args={}
+        for i,k in ipairs(keys) do local opt=opts[k];opt.order=i;opt.width="full";args[k]=opt end
+        return {type="group",inline=true,name=name,order=order,args=args}
+    end
+    return {
+        sale=group(T("How to sell","Как продавать"),10,{"manualOnly","confirm","limit12","preview","safety","auto"}),
+        shortcut=group(T("Mark items using a shortcut","Как помечать предметы"),20,{"currentBinding","assignBinding","resetBinding","bindHelp","manualHelp"}),
+        marks=group(T("Sale and keep lists","Списки: продать / не продавать"),30,{"addSell","removeSell","addKeep","removeKeep"}),
     }
 end

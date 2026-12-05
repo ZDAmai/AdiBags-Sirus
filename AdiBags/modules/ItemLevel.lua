@@ -178,7 +178,7 @@ function mod:UpdateButton(event, button)
 				text = CreateText(button)
 			end
 			text:SetText(level)
-			text:SetTextColor(colorSchemes[settings.colorScheme](level, quality, reqLevel, (loc ~= "")))
+			text:SetTextColor((colorSchemes[settings.colorScheme] or colorSchemes.none)(level, quality, reqLevel, (loc ~= "")))
 			return text:Show()
 		end
 	end

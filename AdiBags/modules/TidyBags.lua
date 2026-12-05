@@ -106,8 +106,10 @@ end
 function mod:GetOptions()
 	return {
 		autoTidy = {
-			name = L['Semi-automated tidy'],
-			desc = L['Check this so tidying is performed when you close the loot windows or you leave merchants, mailboxes, etc.'],
+			name = GetLocale()=='ruRU' and 'Автоматическое упорядочивание (не рекомендуется)' or 'Automatic tidying (not recommended)',
+			desc = GetLocale()=='ruRU' and 'Физически перемещает вещи при выходе из боя и закрытии окон добычи или взаимодействия. Автодействия могут нарушать правила сервера; лучше оставить выключенным.' or 'Physically moves items when combat ends or loot/interaction windows close. Automatic gameplay actions may violate realm rules; prefer leaving it off.',
+            confirm=function(_,v) return v==true end,
+            confirmText=GetLocale()=='ruRU' and 'Включить автоматическое перемещение предметов?' or 'Enable automatic movement of items?',
 			type = 'toggle',
 			order = 10,
 		},

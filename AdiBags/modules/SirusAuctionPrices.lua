@@ -1,8 +1,6 @@
 -- AdiBags Sirus Edition: independent market cache plus optional Auctionator integration.
 -- Price lookup is read-only and never changes item actions.
 local addonName, addon = ...
-local ru = GetLocale() == 'ruRU'
-local function T(en, russian) return ru and russian or en end
 local function validPrice(v)
     if type(v) == 'number' and v >= 1 and v < math.huge then return math.floor(v) end
 end
@@ -24,14 +22,13 @@ end
 
 function addon:HasSirusAuctionPrices()
     return self:HasSirusExternalAuctionPrices()
-        or (self.HasSirusAuctionScanner and self:HasSirusAuctionScanner())
         or (self.HasSirusLocalPrices and self:HasSirusLocalPrices()) or false
 end
 
 function addon:GetSirusValueSource()
     local cfg = self.db.profile.sirusLayout
     if cfg.priceSource == 'vendor' then return 'vendor' end
-    if cfg.priceSource == 'auction' and self:HasSirusAuctionPrices() then return 'auction' end
+    if cfg.priceSource == 'auction' then return 'auction' end
     if self:HasSirusExternalAuctionPrices() or (self.HasSirusLocalPrices and self:HasSirusLocalPrices()) then return 'auction' end
     return 'vendor'
 end

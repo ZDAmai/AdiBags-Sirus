@@ -40,9 +40,6 @@ local function normalize(text)
     return (text:gsub('ё','е'))
 end
 local function safeToLayout() return not InCombatLockdown() and not GetCursorInfo() and not addon.globalLock end
-local function clearOverlay(button)
-    local o=overlays[button]; if o then o:Hide() end
-end
 local function clearFrame(frame)
     frame.sirusSearchView=false
     for _,section in pairs(frame.sections or {}) do

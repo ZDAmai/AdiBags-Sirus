@@ -176,7 +176,7 @@ local DEFAULT_SETTINGS = {
 			freeSpace = true,
 			notWhenTrading = 1,
 		},
-		sirusLayout = { reference = true, enabled = true, fold = true, reorder = true, usage = true, freeSlots = false, shortMoney = false, value = true, priceSource = "auto", auctionTooltip = true, compact = true, tooltipDetails = false, passiveAuctionPrices = true, compare = false, theme = "custom" },
+		sirusLayout = { reference = true, enabled = true, fold = true, reorder = true, usage = true, freeSlots = false, shortMoney = false, value = true, priceSource = "auto", auctionTooltip = true, compact = true, tooltipDetails = false, passiveAuctionPrices = true, compare = false, theme = "sirus" },
 		skin = {		
 			background = "Blizzard Tooltip",
 			border = "Blizzard Tooltip",
@@ -214,7 +214,14 @@ function addon:OnInitialize()
 		-- self.db.RegisterCallback(self, "OnLayoutBagsChanged", "LayoutBags")
 
 	self.bagFont = self:CreateFont(addonName.."BagFont", GameFontHighlightLarge, function() return self.db.profile.bagFont end)
-	self.sectionFont = self:CreateFont(addonName.."SectionFont", GameFontNormalLeft, function() return self.db.profile.sectionFont end)		
+	self.sectionFont = self:CreateFont(addonName.."SectionFont", GameFontNormalLeft, function() return self.db.profile.sectionFont end)
+    local function fontsChanged()
+        if self:IsEnabled() then
+            self:SendMessage('AdiBags_LayoutChanged')
+        end
+    end
+    self.bagFont.SettingHook = fontsChanged
+    self.sectionFont.SettingHook = fontsChanged
 
 	self.itemParentFrames = {}
 
@@ -278,7 +285,7 @@ function addon:OnEnable()
 		elseif module.isBag then
 			module:SetEnabledState(self.db.profile.bags[module.bagName])
 		else
-			module:SetEnabledState(self.db.profile.modules[module.moduleName])
+			module:SetEnabledState(module.cannotDisable or self.db.profile.modules[module.moduleName])
 		end
 	end
 
@@ -299,7 +306,7 @@ end
 function addon:Reconfigure()
 	self.holdYourBreath = true -- prevent tons*$% of useless updates
 	self:Disable()
-	self:Enable()
+	if self.db.profile.enabled then self:Enable() end
 	self.holdYourBreath = nil
 	self:UpdateFilters()
 end
@@ -313,9 +320,16 @@ function addon:UpgradeProfile()
 	local profile = self.db.profile
 
 	-- Convert old ordering setting
-	if profile.laxOrdering == true then
-		profile.laxOrdering = 1
-	end
+	if type(profile.laxOrdering) ~= "number" or profile.laxOrdering < 0 or profile.laxOrdering > 2 or profile.laxOrdering % 1 ~= 0 then
+        profile.laxOrdering = 1
+    end
+    -- Preserve the previous default look: old reference/custom was the Sirus preset.
+    if not profile.sirusSettingsV2 then
+        local layout = profile.sirusLayout
+        if layout.theme == "custom" and layout.reference and layout.enabled then layout.theme = "sirus" end
+        profile.sirusSettingsV2 = true
+    end
+    if profile.virtualStacks.notWhenTrading == false then profile.virtualStacks.notWhenTrading = 1 end
 
 	-- Convert old anchor settings
 	local oldData = profile.anchor
@@ -333,8 +347,10 @@ function addon:UpgradeProfile()
 
 	-- Convert old "notWhenTrading" setting
 	if profile.virtualStacks.notWhenTrading == true then
-		profile.virtualStacks.notWhenTrading = 3
-	end
+        profile.virtualStacks.notWhenTrading = 3
+    elseif type(profile.virtualStacks.notWhenTrading) ~= "number" or profile.virtualStacks.notWhenTrading < 1 or profile.virtualStacks.notWhenTrading > 4 then
+        profile.virtualStacks.notWhenTrading = 1
+    end
 
 	-- Convert old "rowWidth"
 	if type(profile.rowWidth) == "number" then
@@ -364,7 +380,7 @@ function addon:UpgradeProfile()
 		end
 		if skin.fontBagColor then
 			local bagFont = profile.bagFont
-			bagFont.r, bagFont.g, bagFont.r = unpack(skin.fontBagColor)
+			bagFont.r, bagFont.g, bagFont.b = unpack(skin.fontBagColor)
 			skin.fontBagColor = nil
 		end
 		if skin.fontSectionColor then
@@ -450,7 +466,7 @@ function addon:ConfigChanged(vars)
 			elseif strmatch(name, 'rowWidth') then
 				return self:SendMessage('AdiBags_LayoutChanged')
 			elseif strmatch(name, '^skin%.font') then
-				return self:UpdateFonts()				
+				self.bagFont:ApplySettings(); self.sectionFont:ApplySettings(); return self:SendMessage("AdiBags_LayoutChanged")
 			end
 		end
 	end
@@ -1216,6 +1232,7 @@ function addon:ResetBagPositions()
 	self.db.profile.scale = DEFAULT_SETTINGS.profile.scale
 	copytable(self.db.profile.positions, DEFAULT_SETTINGS.profile.positions)
 	self:LayoutBags()
+    self:SendMessage("AdiBags_LayoutChanged")
 end
 
 --------------------------------------------------------------------------------
@@ -1263,7 +1280,7 @@ function addon:ShouldStack(slotData)
 	local window, unstack = self:GetInteractingWindow(), 0
 	if window then
 		unstack = conf.notWhenTrading
-		if unstack >= 4 and window ~= "BANKFRAME" then
+		if unstack >= 4 then
 			return
 		end
 	end

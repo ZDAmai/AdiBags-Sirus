@@ -540,14 +540,14 @@ function buttonProto:UpdateBorder(isolatedEvent)
 
     -- A separate shade below the outline and overlays preserves junk dimming
     -- without changing the icon color or the button alpha used by other modules.
-    if self.hasItem and profile.qualityHighlight and profile.dimJunk and quality == ITEM_QUALITY_POOR and opacity > 0 then
+    if self.hasItem and profile.dimJunk and quality == ITEM_QUALITY_POOR then
         if not self.qualityJunkShade then
             local shade = self:CreateTexture(nil, "ARTWORK")
             shade:SetAllPoints(self.IconTexture)
             shade:SetBlendMode("BLEND")
             self.qualityJunkShade = shade
         end
-        self.qualityJunkShade:SetTexture(0, 0, 0, 0.5 * opacity)
+        self.qualityJunkShade:SetTexture(0, 0, 0, 0.5)
         self.qualityJunkShade:Show()
     elseif self.qualityJunkShade then
         self.qualityJunkShade:Hide()

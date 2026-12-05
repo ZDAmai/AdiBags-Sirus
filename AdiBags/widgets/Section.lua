@@ -68,9 +68,6 @@ end
 local sectionClass, sectionProto = addon:NewClass("Section", "Frame", "AceEvent-3.0")
 local sectionPool = addon:CreatePool(sectionClass, "AcquireSection")
 
-local sectionFont = CreateFont(addonName.."SectionHeaderNormalFont")
-sectionFont:SetFontObject("GameFontNormalLeft")
-
 function sectionProto:OnCreate()
 	self.buttons = {}
 	self.slots = {}
@@ -206,11 +203,6 @@ function sectionProto:UpdateSirusHeader()
         if folded then label = label .. ' (' .. self.count .. ')' end
     end
     self.Header:SetText(label)
-    if self.container and self.container:IsSirusReference() then
-        self.Header:GetFontString():SetTextColor(1,.82,.20)
-    else
-        self.Header:GetFontString():SetTextColor(addon.sectionFont:GetTextColor())
-    end
 end
 
 function sectionProto:ToggleSirusFold()
@@ -339,7 +331,7 @@ function sectionProto:AddItemButton(slotId, button)
 					if freeSlots[index] then
 						freeSlots[index] = nil
 						self:PutButtonAt(button, index)
-                        if addon.db.profile.sirusLayout.compact and not InCombatLockdown() and not GetCursorInfo() then self:SetDirtyLevel(2) end
+                        if addon.db.profile.sirusLayout.enabled and addon.db.profile.sirusLayout.compact and not InCombatLockdown() and not GetCursorInfo() then self:SetDirtyLevel(2) end
 						return
 					end
 				end
@@ -655,6 +647,7 @@ function addon:HasSirusPriceSort()
     return false
 end
 function addon:SetSortingOrder(order)
+    if self:GetSirusSortChoices()[order] then self.db.profile.sortingOrder = order end
     self:SendMessage('AdiBags_OrderChanged')
 end
 function CompareButtons(a,b)

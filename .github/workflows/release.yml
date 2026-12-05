@@ -31,12 +31,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Lua 5.1
         run: sudo apt-get update -qq && sudo apt-get install -y lua5.1
-      - name: Verify Lua files and quality outlines
+      - name: Verify Lua files, quality outlines and settings
         shell: bash
         run: |
           set -euo pipefail
           while IFS= read -r -d '' file; do luac5.1 -p "$file"; done < <(find AdiBags -name '*.lua' -print0)
           lua5.1 tests/test-quality.lua AdiBags/widgets/ItemButton.lua
+          lua5.1 tests/test-settings.lua AdiBags ruRU
+          lua5.1 tests/test-settings.lua AdiBags enUS
       - name: Build and validate ZIP
         run: python3 scripts/package.py
       - name: Read version from TOC

@@ -120,11 +120,11 @@ local ICON_STRING = "%d\124T%s:0:0:0:0:64:64:5:59:5:59\124t"
 local values = {}
 local updating
 function mod:Update()
-    if not self.widget or updating then return end
+    if not self:IsEnabled() or not self.widget or updating then return end
     updating = true
     
     for i, name, _, _, _, _, count, extraCurrencyType, icon in IterateCurrencies() do
-        if self.db.profile.shown[name] then
+        if self.db.profile.shown[name] and type(count) == "number" and icon then
             if extraCurrencyType == 2 then -- Honor points
                 tinsert(values, format(ICON_STRING_HONOR, count, icon))
             else

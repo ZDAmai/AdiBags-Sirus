@@ -27,12 +27,12 @@ end
 local function stringCheck(v) if textValue(v,160) then return v end end
 local function sort(v) local t=addon:GetSirusSortChoices();if t[v] then return v end end
 local idValue=range(1,2147483647,true)
-local profileFields={positionMode=enum('anchored','manual'),scale=range(.1,3),maxHeight=range(.3,.9),
+local profileFields={sirusSettingsV2=bool,positionMode=enum('anchored','manual'),scale=range(.1,3),maxHeight=range(.3,.9),
     clickMode=range(0,1,true),laxOrdering=range(0,2,true),qualityHighlight=bool,qualityShimmer=bool,qualityOpacity=range(0,1),dimJunk=bool,
     questIndicator=bool,showBagType=bool,sortingOrder=sort,sortAscending=bool,showAnchorHighlight=bool,showAnchorTooltip=bool}
 local layoutFields={reference=bool,enabled=bool,fold=bool,reorder=bool,usage=bool,freeSlots=bool,shortMoney=bool,value=bool,
     priceSource=enum('auto','vendor','auction'),auctionTooltip=bool,compact=bool,tooltipDetails=bool,passiveAuctionPrices=bool,
-    compare=bool,theme=enum('custom','dark','classic','minimal')}
+    compare=bool,theme=enum('sirus','custom','dark','classic','minimal')}
 local stackFields={freeSpace=bool,others=bool,stackable=bool,incomplete=bool,notWhenTrading=range(1,4,true)}
 local skinFields={background=stringCheck,border=stringCheck,borderWidth=range(1,64),insets=range(-16,16)}
 local function numString(v,gold)
@@ -184,6 +184,9 @@ function mod:Parse(input)
     -- Reject incomplete rule arrays and truncated mandatory profile sections.
     for i=1,maxRule do if not data.R[i] or not data.R[i].title or data.R[i].enabled==nil then return nil,invalid end end
     if not data.P.sortingOrder or not data.P.scale or data.L.enabled==nil or data.V.freeSpace==nil or not data.W.Backpack or not data.W.Bank then return nil,invalid end
+    -- Old portable profiles called the reference preset 'custom'.
+    if not data.P.sirusSettingsV2 and data.L.theme=='custom' and data.L.reference and data.L.enabled then data.L.theme='sirus' end
+    data.P.sirusSettingsV2=true
     return data
 end
 local function count(t) local n=0;for _ in pairs(t) do n=n+1 end;return n end

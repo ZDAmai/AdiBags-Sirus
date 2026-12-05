@@ -15,7 +15,8 @@ local UseContainerItem = _G.UseContainerItem
 
 local mod = addon:NewModule('BankSwitcher', 'AceEvent-3.0')
 mod.uiName = L['Bank Switcher']
-mod.uiDesc = L['Move items from and to back by right-clicking on section headers.']
+local ru = GetLocale()=="ruRU"
+mod.uiDesc = ru and "Ctrl + ПКМ по заголовку раздела при открытом банке: перенос вещей между сумками и банком. Обычный ПКМ скрывает раздел." or "Ctrl-right-click a section with the bank open to move its items. Plain right-click hides the section."
 
 function mod:OnEnable()
     self:RegisterMessage('AdiBags_InteractingWindowChanged')
@@ -27,8 +28,10 @@ function mod:OnDisable()
 end
 
 function mod:OnEnterSectionHeader(_, header)
+    local convenience = addon:GetModule('SirusConvenience', true)
+    if GetCursorInfo() or (convenience and convenience:IsEnabled()) then return end
     GameTooltip:SetOwner(header, 'ANCHOR_RIGHT', 0, 0)
-    GameTooltip:AddLine(L['Right-click to move these items.'])
+    GameTooltip:AddLine(ru and 'Ctrl + ПКМ: перенос раздела в банк / сумки' or 'Ctrl-right-click: move section items')
     GameTooltip:Show()
 end
 
@@ -39,7 +42,7 @@ function mod:OnLeaveSectionHeader(_, header)
 end
 
 function mod:OnClickSectionHeader(_, header, button)
-    if button == "RightButton" then
+    if button == "RightButton" and IsControlKeyDown() and not IsShiftKeyDown() and not IsAltKeyDown() and not InCombatLockdown() and not GetCursorInfo() and not addon.globalLock and addon:GetInteractingWindow() == "BANKFRAME" then
         for slotId, bag, slot in header.section:IterateContainerSlots() do
             UseContainerItem(bag, slot)
         end

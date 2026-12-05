@@ -13,10 +13,6 @@ local function config() return addon.db.profile.sirusLayout end
 local function money(n)
     return string.format(T('%dg %02ds %02dc', '%dз %02dс %02dм'), math.floor(n/10000), math.floor(n/100)%100, math.floor(n)%100)
 end
-local function protected(id)
-    local fav = addon:GetModule('SirusFavorites', true)
-    return (mod.db.profile.protected[id]) or (fav and fav.db and fav.db.profile.items[id])
-end
 function mod:OnInitialize()
     self.db = addon.db:RegisterNamespace(self.moduleName, {profile = {protected = {}}})
 end
@@ -67,8 +63,7 @@ local function scan(frame, details)
     local used,total,value,unknown,junk,junkValue=0,0,0,0,0,0
     local ahValue,ahUnknown,ahBound,ahPriced=0,0,0,0
     local candidates,cache={},{}
-    local hasAH=(details or config().value) and addon:HasSirusAuctionPrices()
-        and (details or addon:GetSirusValueSource()=='auction')
+    local hasAH=(details and addon:HasSirusAuctionPrices()) or (config().value and addon:GetSirusValueSource()=='auction')
     local vendor=details and not frame.isBank and addon:GetModule('SirusVendor',true)
     for bag in pairs(frame.bagIds) do
         if bag>=0 or bag==-1 then
@@ -258,7 +253,8 @@ function mod:OnBagFrameCreated(bag)
             scanTime(tip)
             tip:AddLine(T('Not guaranteed sale proceeds; before fees.', 'Ориентир до комиссии, не гарантия продажи.'),.7,.7,.7,true)
         else
-            tip:AddLine(T('Auction prices unavailable; vendor prices used.', 'Аукционные цены недоступны; используются цены НПС.'),.8,.8,.8,true)
+            tip:AddLine(T('Auction prices are not available yet.','Аукционные цены пока неизвестны.'),.8,.8,.8,true)
+            if config().priceSource=='auto' then tip:AddLine(T('Automatic mode uses vendor prices for now.','Автоматический режим пока использует цены торговца.'),.8,.8,.8,true) end
         end
         if addon:HasSirusAuctionPrices() then
             tip:AddLine(T('Left-click: settings. Right-click: switch price source.', 'ЛКМ: настройки. ПКМ: сменить источник цен.'),1,.8,.3,true)
@@ -362,7 +358,7 @@ function mod:UpdateButton(_,button)
     if state~='empty' and (not delta or delta==0) then if label then label:Hide() end; return end
     if not label then
         label = button:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall')
-        label:SetPoint('BOTTOMLEFT',button,'BOTTOMLEFT',2,2)
+        label:SetPoint('TOP',button,'TOP',0,-2)
         overlays[button] = label
     end
     label:SetText(state=='empty' and '+' or string.format('%+d',delta))
@@ -432,7 +428,7 @@ function mod:OnDisable()
 end
 function mod:GetOptions()
     local function toggle(key,en,russian,order)
-        return {type='toggle', name=T(en,russian),order=order,get=function() return config()[key] end,
+        return {type='toggle', name=T(en,russian),order=order,disabled=function() return InCombatLockdown() end,get=function() return config()[key] end,
             set=function(_,v) if not InCombatLockdown() then config()[key]=v; mod:RefreshLayout() end end}
     end
     return {
@@ -458,7 +454,7 @@ function mod:GetOptions()
             return T('Open the auction house and click Scan prices. No extra addon required.','Откройте аукцион и нажмите «Сканировать цены». Другой аддон не требуется.')
         end},
         compare=toggle('compare','Show item-level difference / empty equipment slot','Разница уровня предметов / свободная ячейка экипировки',60),
-        theme={type='select',name=T('Theme','Тема'),order=70,values={custom=T('Original / custom','Исходная / своя'),dark=T('Dark','Тёмная'),classic=T('Classic','Классическая'),minimal=T('Minimal','Минимализм')},get=function() return config().theme end,set=function(_,v) if not InCombatLockdown() then config().theme=v; mod:RefreshLayout() end end},
+        theme={type='select',name=T('Theme','Тема'),order=70,values={sirus=T('Sirus preset','Стиль Sirus'),custom=T('Custom','Своя тема'),dark=T('Dark','Тёмная'),classic=T('Classic','Классическая'),minimal=T('Minimal','Минимализм')},get=function() return config().theme end,set=function(_,v) if not InCombatLockdown() then config().theme=v; mod:RefreshLayout() end end},
         resetOrder={type='execute',name=T('Reset section order','Сбросить порядок разделов'),order=80,func=function() if not InCombatLockdown() then wipe(addon.db.char.sirusOrders); mod:RefreshLayout() end end},
         resetFold={type='execute',name=T('Unfold all sections','Развернуть все разделы'),order=90,func=function() if not InCombatLockdown() then wipe(addon.db.char.sirusFolded); mod:RefreshLayout() end end},
         protection={type='description',name=T('Vendor preview excludes favorites and protected IDs. Actual sale has additional checks.','Список мусора исключает избранное и защищённые ID. При продаже выполняются дополнительные проверки.'),order=100},

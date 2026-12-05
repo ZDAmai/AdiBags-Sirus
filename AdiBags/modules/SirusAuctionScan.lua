@@ -426,9 +426,9 @@ local function detailResults(event,ref)
 end
 -- A single movable toolbar outside the tab strip, for both scan and posting.
 local function positionPanel(reset)
-    if not panel or not AuctionHouseFrame then return end
     local saved=mod.db.profile and mod.db.profile.toolbarPosition
     if reset and saved then saved.x=nil;saved.y=nil end
+    if not panel or not AuctionHouseFrame then return end
     local p=AuctionHouseFrame
     local ps,us,bs=p:GetEffectiveScale(),UIParent:GetEffectiveScale(),panel:GetEffectiveScale()
     local screenW,screenH=UIParent:GetWidth()*us,UIParent:GetHeight()*us
@@ -605,10 +605,11 @@ function mod:GetOptions()
         info={type='description',order=10,name=function()
             return T('Saved auction items: ','Предметов в собственной базе: ')..addon:GetSirusLocalPriceCount()
         end},
-        passive={type='toggle',order=20,name=T('Save prices from ordinary auction searches','Сохранять цены при обычном поиске на аукционе'),
+        passive={type='toggle',order=20,name=T('Save prices from ordinary auction searches','Сохранять цены при обычном поиске на аукционе'),desc=T('Uses results of searches you make yourself; does not launch queries.','Сохраняет результаты поиска, который ты выполняешь сам. Не запускает запросы.'),
             get=function() return cfg().passiveAuctionPrices end,
             set=function(_,v) cfg().passiveAuctionPrices=v; passive=nil end},
         scan={type='execute',order=30,name=function() return scan and T('Cancel scan','Отменить скан') or T('Scan auction prices','Сканировать цены аукциона') end,
+            disabled=function() return not scan and (not onAuction() or not supports() or not registrationReady or auctionatorActive() or InCombatLockdown()) end,
             func=function() addon:StartSirusAuctionScan() end},
         resetPanel={type='execute',order=35,name=T('Reset auction toolbar position','Вернуть панель аукциона на место'),func=function() positionPanel(true) end},
         note={type='description',order=40,name=T('Open the auction house and press Scan prices. The scanner does not buy or sell. Auctionator can be used instead.','Откройте аукцион и нажмите «Сканировать цены». Сканер ничего не покупает и не продаёт. При включённом Auctionator используйте его сканирование.')},

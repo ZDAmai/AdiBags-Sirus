@@ -699,7 +699,7 @@ function containerProto:BagsUpdated(bagIds)
     if self:IsSirusReference() then self:RefreshSirusBagIcons() end
     if not self:HasContentChanged() then return end
 	self:UpdateButtons()
-    if addon.db.profile.sirusLayout.compact then
+    if addon.db.profile.sirusLayout.enabled and addon.db.profile.sirusLayout.compact then
         if not InCombatLockdown() and not GetCursorInfo() and not addon.globalLock then
             self:LayoutSections(0)
         else
@@ -1025,10 +1025,8 @@ function containerProto:UpdateSirusChrome()
     self.SirusTitleLine:SetHeight(1)
     if ref then
         self.SirusBody:Show(); self.SirusTitleBar:Show(); self.SirusTitleLine:Show(); self.SirusFooter:Show(); self.SirusBagStrip:Show()
-        self.Title:SetTextColor(1,.82,.20)
     else
         self.SirusBody:Hide(); self.SirusTitleBar:Hide(); self.SirusTitleLine:Hide(); self.SirusFooter:Hide(); self.SirusBagStrip:Hide()
-        self.Title:SetTextColor(addon.bagFont:GetTextColor())
     end
     if self.SirusSearch then
         self.SirusSearch:ClearAllPoints()
@@ -1061,7 +1059,7 @@ function containerProto:UpdateSkin()
 	local backdrop, r, g, b, a = addon:GetContainerSkin(self.name)
     local cfg = addon.db.profile.sirusLayout
     local theme = cfg.enabled and cfg.theme or 'custom'
-    if self:IsSirusReference() and theme == 'custom' then
+    if theme == 'sirus' then
         backdrop = {bgFile = [[Interface\AddOns\AdiBags\assets\SirusPanel]], edgeFile = [[Interface\Tooltips\UI-Tooltip-Border]], edgeSize=14, insets={left=3,right=3,top=3,bottom=3}}
         r,g,b,a = 1,1,1,1
     elseif theme == 'dark' then r,g,b,a = .07,.09,.13,.97
@@ -1501,7 +1499,7 @@ local function ShowSirusGroup(self, group, x, y, width)
         header = CreateFrame("Button",nil,self.Content)
         header:SetFrameLevel(self.ClickReceiver:GetFrameLevel()+2)
         header:SetHeight(25)
-        header:SetNormalFontObject(GameFontNormal)
+        header:SetNormalFontObject(addon.sectionFont)
         header.label = header:GetFontString()
         if not header.label then header:SetText(" "); header.label = header:GetFontString() end
         header.label:SetJustifyH("LEFT")
@@ -1527,7 +1525,6 @@ local function ShowSirusGroup(self, group, x, y, width)
     header.category = group.category
     header:SetText(group.title..(group.folded and (" ("..group.count..")") or ""))
     header.arrow:SetTexture(group.folded and [[Interface\AddOns\AdiBags\assets\SirusArrowRight]] or [[Interface\AddOns\AdiBags\assets\SirusArrowDown]])
-    header.label:SetTextColor(1,.82,.2)
     header:ClearAllPoints(); header:SetPoint("TOPLEFT",self.Content,x,-y); header:SetWidth(width); header:Show()
 end
 

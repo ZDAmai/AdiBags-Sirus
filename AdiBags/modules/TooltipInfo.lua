@@ -85,7 +85,7 @@ local modifierTests = {
 }
 
 local function TestModifier(name)
-	return modifierTests[mod.db.profile[name] or "never"]()
+	return (modifierTests[mod.db.profile[name]] or modifierTests.never)()
 end
 
 local t = {}
@@ -95,7 +95,7 @@ function mod:OnTooltipSetItem(tt)
 	local button = tt:GetOwner()
 	if not button then return end
 	local bag, slot, container = button.bag, button.slot, button.container
-	if not (bag and slot and container) then return end
+	if not (bag and slot and container and button.GetStack and button.GetSection) then return end
 
 	local slotData = container.content and container.content[bag] and container.content[bag][slot]
     if not slotData then return end
